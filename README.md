@@ -1,51 +1,61 @@
-# Astro Starter Kit: Minimal
+# WebLLM + MCP Browser Chat
 
-```sh
-npm create astro@latest -- --template minimal
-```
+This repo is a small, client-side chat app that runs a WebLLM model in the
+browser and optionally connects to an MCP server to call tools. It is built
+with Astro, but the UI is plain HTML/CSS/TS and runs entirely in the browser.
 
-<!-- ASTRO:REMOVE:START -->
+## How it works
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/minimal)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/minimal)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/minimal/devcontainer.json)
+- The UI lives in `src/pages/index.astro` and boots `src/lib/app.ts`.
+- `ChatEngine` (`src/lib/chat-engine.ts`) loads a Qwen3 WebLLM model in a Web
+  Worker (`src/workers/llm.worker.ts`) and streams responses.
+- When an MCP server is connected, `ChatEngine` adds tool definitions to the
+  system prompt and parses `<tool_call>` blocks from the model output.
+- Tool calls are executed via `McpClient` (`src/lib/mcp-client.ts`) over the
+  MCP Streamable HTTP transport and results are fed back as `<tool_response>`
+  messages.
+- OAuth 2.0 PKCE is supported for MCP servers that require auth via the
+  `/oauth/callback` page (`src/pages/oauth/callback.astro`).
 
-<!-- ASTRO:REMOVE:END -->
+## Model choice
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+This app uses `Qwen3-8B-q4f16_1-MLC` via WebLLM. Compared to the earlier Hermes
+2.1 Pro setup (which was configured to always use tools), Qwen3 gives a better
+baseline chat experience and only emits tool calls when it is actually helpful.
+That reduces unnecessary tool traffic, avoids tool-only responses, and keeps
+plain conversational replies fast and lightweight.
 
-## 🚀 Project Structure
+## Key tools and dependencies
 
-Inside of your Astro project, you'll see the following folders and files:
+- `astro` for the dev server, build, and routing.
+- `@mlc-ai/web-llm` to run the Qwen3 model in the browser with WebGPU.
+- WebLLM docs: https://webllm.mlc.ai/
+- `@modelcontextprotocol/sdk` (protocol types/utilities; MCP client is custom).
+- `typescript` for type checking and authoring.
+
+## Project layout
 
 ```text
 /
 ├── public/
 ├── src/
-│   └── pages/
-│       └── index.astro
+│   ├── lib/
+│   │   ├── app.ts
+│   │   ├── chat-engine.ts
+│   │   └── mcp-client.ts
+│   ├── pages/
+│   │   ├── index.astro
+│   │   └── oauth/callback.astro
+│   └── workers/
+│       └── llm.worker.ts
 └── package.json
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Commands
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+| Command           | Action                                      |
+| :---------------- | :------------------------------------------ |
+| `npm install`     | Install dependencies                        |
+| `npm run dev`     | Start dev server at `localhost:4321`        |
+| `npm run build`   | Typecheck and build to `./dist/`            |
+| `npm run preview` | Preview the production build locally        |
