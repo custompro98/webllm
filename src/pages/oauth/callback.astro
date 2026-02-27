@@ -1,0 +1,49 @@
+---
+
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Authorizing...</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #0a0a0a;
+        color: #e5e5e5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        margin: 0;
+      }
+      .status {
+        text-align: center;
+        font-size: 14px;
+        color: #888;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="status" id="status">Processing authorization...</div>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      const state = params.get("state");
+      const error = params.get("error");
+      const el = document.getElementById("status")!;
+
+      if (window.opener) {
+        window.opener.postMessage(
+          { type: "oauth-callback", code, state, error },
+          window.location.origin,
+        );
+        el.textContent = "Authorized! This window will close.";
+        setTimeout(() => window.close(), 500);
+      } else {
+        el.textContent =
+          "Error: This page should be opened as a popup from the chat app.";
+      }
+    </script>
+  </body>
+</html>
